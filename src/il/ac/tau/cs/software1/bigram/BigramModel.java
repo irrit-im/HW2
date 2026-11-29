@@ -3,6 +3,10 @@ package il.ac.tau.cs.software1.bigram;
 import java.io.IOException;
 import java.util.Locale;
 
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.util.Arrays;
+
 public class BigramModel {
     public static final int MAX_VOCABULARY_SIZE = 14500;
     public static final String VOC_FILE_SUFFIX = ".voc";
@@ -79,8 +83,44 @@ public class BigramModel {
      * @post: mBigramCounts = prev(mBigramCounts)
      */
     public String[] buildVocabularyIndex(String fileName) throws IOException { // Question 1
-        // TODO: implement
-        return null;
+        // TODO: implement Q1
+        String[] tempVocab = new String[MAX_VOCABULARY_SIZE];
+        int count = 0;
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(fileName))) {
+            String line;
+            while ((line = reader.readLine()) != null && count < MAX_VOCABULARY_SIZE) {
+                String trimmedLine = line.trim();
+                if (trimmedLine.isEmpty()) {
+                    continue;
+                }
+                String[] tokens = trimmedLine.split("\\s+");
+                for (String token : tokens) {
+                    String normalized = normalizeWord(token);
+                    if (normalized != null && !containsWord(tempVocab, count, normalized)) {
+                        tempVocab[count] = normalized;
+                        count++;
+                        if (count == MAX_VOCABULARY_SIZE) {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        return Arrays.copyOf(tempVocab, count);
+
+    }
+
+
+
+    private static boolean containsWord(String[] array, int length, String target) {
+        for (int i = 0; i < length; i++) {
+            if (target.equals(array[i])) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /*
@@ -88,8 +128,35 @@ public class BigramModel {
      * @post: mBigramCounts = prev(mBigramCounts)
      */
     public int[][] buildCountsArray(String fileName, String[] vocabulary) throws IOException { // Question 2
-        // TODO: implement
-        return null;
+
+        int vocabSize = vocabulary.length;
+        int[][] counts = new int[vocabSize][vocabSize];
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(fileName))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String trimmedLine = line.trim();
+                if (trimmedLine.isEmpty()) {
+                    continue;
+                }
+
+                String[] tokens = trimmedLine.split("\\s+");
+                int prevWordIndex = ELEMENT_NOT_FOUND;
+
+                for (String token : tokens) {
+                    String normalized = normalizeWord(token);
+                    int currWordIndex = findIndex(vocabulary, normalized);
+
+                    if (prevWordIndex != ELEMENT_NOT_FOUND && currWordIndex != ELEMENT_NOT_FOUND) {
+                        counts[prevWordIndex][currWordIndex]++;
+                    }
+
+                    prevWordIndex = currWordIndex;
+                }
+            }
+        }
+
+        return counts;
     }
 
     /*
