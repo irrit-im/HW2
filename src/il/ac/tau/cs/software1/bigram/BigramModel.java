@@ -192,7 +192,44 @@ public class BigramModel {
      * @pre: fileName is a legal file path
      */
     public void loadModel(String fileName) throws IOException { // Question 4
-        // TODO: implement
+        String[] loadedVocab;
+        int[][] loadedCounts;
+
+        try (BufferedReader vocReader = new BufferedReader(new FileReader(fileName + VOC_FILE_SUFFIX))) {
+            String headerLine = vocReader.readLine();
+            int vocabSize = Integer.parseInt(headerLine.split(" ")[0]);
+
+            loadedVocab = new String[vocabSize];
+            loadedCounts = new int[vocabSize][vocabSize];
+
+            for (int i = 0; i < vocabSize; i++) {
+                String line = vocReader.readLine();
+                int commaIdx = line.indexOf(',');
+                int wordIndex = Integer.parseInt(line.substring(0, commaIdx));
+                String word = line.substring(commaIdx + 1);
+                loadedVocab[wordIndex] = word;
+            }
+        }
+
+        try (BufferedReader countsReader = new BufferedReader(new FileReader(fileName + COUNTS_FILE_SUFFIX))) {
+            String line;
+            while ((line = countsReader.readLine()) != null) {
+                if (line.isEmpty()) {
+                    continue;
+                }
+                int commaIdx = line.indexOf(',');
+                int colonIdx = line.indexOf(':');
+
+                int i = Integer.parseInt(line.substring(0, commaIdx));
+                int j = Integer.parseInt(line.substring(commaIdx + 1, colonIdx));
+                int count = Integer.parseInt(line.substring(colonIdx + 1));
+
+                loadedCounts[i][j] = count;
+            }
+        }
+
+        this.mVocabulary = loadedVocab;
+        this.mBigramCounts = loadedCounts;
     }
 
     /*
@@ -202,8 +239,23 @@ public class BigramModel {
      * @post: if sentence is probable, according to the model, $ret = true, else, $ret = false
      */
     public boolean isLegalSentence(String sentence) { // Question 5
-        // TODO: implement
-        return false;
+        String trimmed = sentence.trim();
+        if (trimmed.isEmpty()) {
+            return true;
+        }
+
+        String[] words = trimmed.split(" ");
+        if (words.length == 1) {
+            return getWordIndex(words[0]) != ELEMENT_NOT_FOUND;
+        }
+
+        for (int i = 0; i < words.length - 1; i++) {
+            if (getBigramCount(words[i], words[i + 1]) <= 0) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     ///////////////////////////////////////////////////////////////////////////
